@@ -40,10 +40,19 @@ setup_queue <- function(funs, what, timeout,
     fun <- check_fuzzable(name, package, ignore_deprecated = FALSE, length(what))
     is.character(fun) && return(data.frame(res = "SKIP", msg = fun))
 
+    ## check whether a condition is raised directly by the function being fuzzed
+    raised_by_fun <- function(cond) {
+      is.null(cond) && return(FALSE)
+      is.primitive(fun) && return(FALSE)
+      call <- conditionCall(cond)
+      is.call(call) && identical(call[[1L]], fun)
+    }
+
     whitelist_and_label <- function(label, cond = NULL) {
       msg <- if (is.null(cond)) warnings else conditionMessage(cond)[1]
       res <- if ((label == "WARN" && ignore_warnings) ||
                  is.null(msg) ||
+                 option.call && raised_by_fun(cond) ||
                  option.name && all(grepl(name, msg, fixed = TRUE)) ||
                  all(grepl(ignore_patterns, msg))) {
                "OK"
@@ -80,6 +89,7 @@ setup_queue <- function(funs, what, timeout,
                 ignore_warnings = ignore_warnings,
                 check_fuzzable = check_fuzzable,
                 sandbox = sandbox,
+                option.call = isTRUE(getOption("CBTF.whitelist.by.call")),
                 option.name = isTRUE(getOption("CBTF.whitelist.by.name")),
                 fuzzer = fuzzer), envir = env)
 

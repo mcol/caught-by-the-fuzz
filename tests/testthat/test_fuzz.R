@@ -387,21 +387,97 @@ test_that("self fuzz", {
   ## start nested daemons
   mirai::everywhere(mirai::daemons(1, dispatcher = FALSE))
 
+  withr::with_options(list(CBTF.whitelist.by.call = TRUE), {
   SW({
   res <- fuzz("fuzz", what = test_inputs(),
               args = list(funs = "list", what = list(NULL), args = NULL,
                           package = NULL, listify_what = FALSE,
                           ignore_patterns = "", ignore_warnings = FALSE,
-                          daemons = 2L, timeout = 2),
-              ignore_patterns = c("should be of class", "should be a",
-                                  "is an empty", "cannot be both NULL"))
+                          daemons = 2L, timeout = 2))
   })
   expect_equal(unique(res$runs$res),
                "OK")
   expect_snapshot(res$runs)
+  })
 
   ## shut down nested daemons
   mirai::everywhere(mirai::daemons(0))
+})
+
+test_that("optional whitelist rules", {
+  testthat::skip_on_cran()
+
+  ## function can be whitelisted by call
+  assign(".local_fun.", envir = .GlobalEnv,
+         function(arg) cli::cli_abort("input is not a valid {.cls character}"))
+  withr::with_options(list(CBTF.whitelist.by.name = TRUE), SW({
+    expect_fail_message(fuzz(".local_fun.", what = list(NA)))
+  }))
+  withr::with_options(list(CBTF.whitelist.by.call = TRUE), SW({
+    expect_pass_message(fuzz(".local_fun.", what = list(NA)),
+                        "input is not a valid <character>")
+  }))
+
+  ## function can be whitelisted by name
+  assign(".local_fun.", envir = .GlobalEnv,
+         function(arg) (function() stop("invalid input to .local_fun."))())
+  withr::with_options(list(CBTF.whitelist.by.name = TRUE), SW({
+    expect_pass_message(fuzz(".local_fun.", what = list(NA)),
+                        "invalid input to .local_fun.")
+  }))
+  withr::with_options(list(CBTF.whitelist.by.call = TRUE), SW({
+    expect_fail_message(fuzz(".local_fun.", what = list(NA)))
+  }))
+
+  ## function can be whitelisted by name and by call
+  assign(".local_fun.", envir = .GlobalEnv,
+         function(arg) stop("invalid input to .local_fun."))
+  withr::with_options(list(CBTF.whitelist.by.name = TRUE), SW({
+    expect_pass_message(fuzz(".local_fun.", what = list(NA)),
+                        "invalid input to .local_fun.")
+  }))
+  withr::with_options(list(CBTF.whitelist.by.call = TRUE), SW({
+    expect_pass_message(fuzz(".local_fun.", what = list(NA)),
+                        "invalid input to .local_fun.")
+  }))
+
+  ## if the call is not forwarded, whitelisting doesn't happen
+  assign(".local_fun.", function(arg) {
+    helper <- function(arg) cli::cli_abort("throw error")
+    helper(arg)
+  }, envir = .GlobalEnv)
+  withr::with_options(list(CBTF.whitelist.by.call = TRUE), SW({
+    expect_fail_message(fuzz(".local_fun.", list(NA)))
+  }))
+
+  ## if the call is forwarded, whitelisting can happen
+  assign(".local_fun.", function(arg) {
+    helper <- function(arg) cli::cli_abort("throw error", call = sys.call(-1))
+    helper(arg)
+  }, envir = .GlobalEnv)
+  withr::with_options(list(CBTF.whitelist.by.call = TRUE), SW({
+    expect_pass_message(fuzz(".local_fun.", list(NA)),
+                        "throw error")
+  }))
+})
+
+test_that("errors not whitelisted by call", {
+  testthat::skip_on_cran()
+
+  not_whitelisted <- function(fun, what) {
+    assign(".local_fun.", fun, envir = .GlobalEnv)
+    withr::with_options(list(CBTF.whitelist.by.call = TRUE), SW({
+    expect_fail_message(fuzz(".local_fun.", list(what)))
+    }))
+  }
+
+  not_whitelisted(function(arg) (function() stop("nested"))(), NULL)
+  not_whitelisted(function(arg) stop("no call", call. = FALSE), NULL)
+  not_whitelisted(function(arg) ls(arg), NA)
+  not_whitelisted(function(arg) matrix(1:3, nrow = arg), NA)
+  not_whitelisted(function(arg) iris[, 120], NULL)
+  not_whitelisted(function(arg) sum(arg), "a")
+  not_whitelisted(sum, "a")
 })
 
 test_that("whitelist", {
@@ -488,14 +564,13 @@ test_that("get_exported_functions", {
   expect_false(".Device" %in% funs)
   expect_false("Sys.Date" %in% funs)
 
-  SW({
-  expect_fail_message(fuzz("get_exported_functions"))
-  assign(".local_fun.", envir = .GlobalEnv,
-         function(arg) get_exported_functions(package = arg))
-  expect_pass_message(fuzz(".local_fun.",
-                           ignore_patterns = "package"),
-                      "`package` should be of class <character>")
-  })
+  withr::with_options(list(CBTF.whitelist.by.call = TRUE), SW({
+  res <- fuzz("get_exported_functions", what = test_inputs(),
+              args = list(package = "CBTF", ignore_names = "",
+                          ignore_deprecated = TRUE))
+  expect_equal(unique(res$runs$res),
+               "OK")
+  }))
 
   ## tested with mime 0.13
   skip_if_not_installed("mime")

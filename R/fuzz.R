@@ -152,6 +152,14 @@ get_exported_functions <- function(package, ignore_names = "",
 #'   only if *all* warnings match any of the patterns.
 #' * a warning is thrown and `ignore_warnings = TRUE` is set.
 #'
+#' If `options(CBTF.whitelist.by.call = TRUE)` is set, a result is also
+#' whitelisted if:
+#' * the error is raised directly in the body of the fuzzed function (e.g.
+#'   from `stop()` or `cli::cli_abort()`); errors from nested calls are not
+#'   whitelisted (unless the fuzzed function's call is passed along). This rule
+#'   is not active by default because, depending on how the error is raised,
+#'   it may not reliably distinguish input validation from a genuine defect.
+#'
 #' If `options(CBTF.whitelist.by.name = TRUE)` is set, a result is also
 #' whitelisted if:
 #' * the name of the fuzzed function appears in the message. This rule is not

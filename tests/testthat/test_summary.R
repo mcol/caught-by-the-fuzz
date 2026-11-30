@@ -47,7 +47,7 @@ test_that("print", {
   SW({
   expect_output(expect_pass_message(fuzz("list", list(NA, c(1, 2, 3)))),
                 "OK 2")
-  expect_output(expect_fail_message(fuzz("ls", list(NA, c(1, 2, 3)))),
+  expect_output(expect_fail_message(fuzz("ls", list(NA, NA_character_))),
                 "FAIL 2")
 
   ## no failures

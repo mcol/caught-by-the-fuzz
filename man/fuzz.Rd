@@ -190,6 +190,16 @@ only if \emph{all} warnings match any of the patterns.
 \item a warning is thrown and \code{ignore_warnings = TRUE} is set.
 }
 
+If \code{options(CBTF.whitelist.by.call = TRUE)} is set, a result is also
+whitelisted if:
+\itemize{
+\item the error is raised directly in the body of the fuzzed function (e.g.
+from \code{stop()} or \code{cli::cli_abort()}); errors from nested calls are not
+whitelisted (unless the fuzzed function's call is passed along). This rule
+is not active by default because, depending on how the error is raised,
+it may not reliably distinguish input validation from a genuine defect.
+}
+
 If \code{options(CBTF.whitelist.by.name = TRUE)} is set, a result is also
 whitelisted if:
 \itemize{
