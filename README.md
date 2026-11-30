@@ -244,28 +244,28 @@ the result allows it to be inspected further with `print()` or
 ## Whitelisting
 
 In order to reduce the number of false positive results produced,
-`fuzz()` applies the following set of rules, to establish if an error or
-warning condition should be ignored (whitelisting):
+`fuzz()` applies the following set of rules to establish if an error or
+warning should be suppressed (whitelisting). By default, a result is
+whitelisted if:
 
-- If the error or warning message contains the text “is missing, with no
-  default”, which is produced when a missing argument is used without a
-  value being assigned to it.
-- If the error or warning message contains any of the patterns specified
-  in the `ignore_patterns` argument. In case of multiple warnings being
-  captured, the result is whitelisted only if *all* warnings match any
-  of the patterns.
-- If a warning is thrown but `ignore_warnings = TRUE` is set.
+- the message contains the text *“unused argument”* (an unknown argument
+  was passed to a function that does not accept `...`) or *“is missing,
+  with no default”* (a required argument was left without a value).
+- the message matches any of the regular expressions in
+  `ignore_patterns`. In case of multiple warnings being captured, the
+  result is whitelisted only if *all* warnings match any of the
+  patterns.
+- a warning is thrown and `ignore_warnings = TRUE` is set.
 
-If `options(CBTF.whitelist.by.name = TRUE)` is set, the following rule
-is also applied (this is not active by default as it may cause false
-negatives for very short or generic function names):
+If `options(CBTF.whitelist.by.name = TRUE)` is set, a result is also
+whitelisted if:
 
-- If the name of the function appears in the error or warning message,
-  as it is considered that the condition has been handled by the
-  developer.
+- the name of the fuzzed function appears in the message. This rule is
+  not active by default as it may cause false negatives for short or
+  generic function names.
 
-In all whitelisted cases, the result is “OK”, and the message that was
-received is stored in the `$msg` field.
+Whitelisted results are labelled “OK”, but the original message is
+retained in the `$msg` field, so it can still be inspected.
 
 Note that, like in one of the examples above, whitelisting can also be
 applied post-hoc on the results of a fuzz run using the `whitelist()`
@@ -273,13 +273,13 @@ function.
 
 ### Using a `.cbtf` file
 
-Whitelist patterns can be stored in a file named `.cbtf` in the current
-working directory. Each non-empty line in this file is treated as a
-regular expression pattern and appended to the `ignore_patterns`
-argument; lines starting with `#` are ignored and can be used as
-comments. This is useful for sharing whitelist patterns within a project
-or for automatically applying known false positives without having to
-pass them to every `fuzz()` call.
+Whitelist patterns can also be supplied through a `.cbtf` file in the
+current working directory. Each non-empty line in this file is treated
+as a regular expression pattern and appended to those in
+`ignore_patterns`; lines starting with `#` are ignored and can be used
+as comments. This is useful for sharing whitelist patterns within a
+project, or for automatically applying known false positives without
+passing them to every `fuzz()` call.
 
 For example, a typical `.cbtf` file might look like this:
 

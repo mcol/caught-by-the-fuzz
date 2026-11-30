@@ -140,16 +140,17 @@ get_exported_functions <- function(package, ignore_names = "",
 #' ## Whitelisting
 #'
 #' In order to reduce the number of false positive results produced, this
-#' function applies the following set of rules, to establish if an error or
-#' warning condition should be ignored (whitelisting):
+#' function applies the following set of rules to establish if an error or
+#' warning should be suppressed (whitelisting). By default, a result is
+#' whitelisted if:
 #'
-#' * If the error or warning message contains the text "is missing, with no
-#'   default", which is produced when a missing argument is used without a
-#'   value being assigned to it.
-#' * If the error or warning message contains any of the patterns specified
-#'   in `ignore_patterns`. In case of multiple warnings being captured, the
-#'   result is whitelisted only if _all_ warnings match any of the patterns.
-#' * If a warning is thrown but `ignore_warnings = TRUE` is set.
+#' * the message contains the text _"unused argument"_ (an unknown argument
+#'   was passed to a function that does not accept `...`) or _"is missing,
+#'   with no default"_ (a required argument was left without a value).
+#' * the message matches any of the regular expressions in `ignore_patterns`.
+#'   In case of multiple warnings being captured, the result is whitelisted
+#'   only if *all* warnings match any of the patterns.
+#' * a warning is thrown and `ignore_warnings = TRUE` is set.
 #'
 #' If `options(CBTF.whitelist.by.name = TRUE)` is set, a result is also
 #' whitelisted if:
@@ -157,16 +158,14 @@ get_exported_functions <- function(package, ignore_names = "",
 #'   active by default as it may cause false negatives for short or generic
 #'   function names.
 #'
-#' In all whitelisted cases, the result is "OK", and the message that
-#' was received is stored in the `$msg` field (see the *Value* section).
+#' Whitelisted results are labelled "OK", but the original message is retained
+#' in the `$msg` field (see the *Value* section), so it can still be inspected.
 #'
-#' Additionally, if a `.cbtf` file is present in the current working
-#' directory, its contents are used as an additional source of whitelist
-#' patterns. Each non-empty line is treated as a regular expression pattern
-#' and appended to the `ignore_patterns` argument; lines starting with `#` are
-#' ignored. This is useful for sharing whitelist patterns across a project or
-#' for automatically applying known false positives without having to pass
-#' them to every `fuzz()` call.
+#' Patterns can also be supplied through a `.cbtf` file in the current working
+#' directory. Each non-empty line is treated as a regular expression and
+#' appended to `ignore_patterns`; lines starting with `#` are ignored. This is
+#' useful for sharing whitelist patterns across a project, or for applying
+#' known false positives without passing them to every `fuzz()` call.
 #'
 #' *Note:* Whitelisting can also be applied post-hoc on the results of a fuzz
 #' run using the [whitelist] function.
@@ -217,8 +216,8 @@ get_exported_functions <- function(package, ignore_names = "",
 #'        in its listified version (`FALSE` by default). When set to `TRUE`,
 #'        if `what` is `list(x = x)`, the function will operate as if it
 #'        were `list(x = x, "list(x)" = list(x))`, for any input object `x`.
-#' @param ignore_patterns One or more strings containing regular expressions
-#'        to match the errors to ignore. The strings "unused argument" and
+#' @param ignore_patterns One or more regular expressions to match against
+#'        error and warning messages. The strings "unused argument" and
 #'        "is missing, with no default" are always ignored.
 #' @param ignore_warnings Whether warnings should be ignored (`FALSE` by
 #'        default).
