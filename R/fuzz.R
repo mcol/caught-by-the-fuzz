@@ -151,10 +151,11 @@ get_exported_functions <- function(package, ignore_names = "",
 #'   result is whitelisted only if _all_ warnings match any of the patterns.
 #' * If a warning is thrown but `ignore_warnings = TRUE` is set.
 #'
-#' If `options(CBTF.whitelist.function.names = TRUE)` is set, the following
-#' rule is also applied:
-#' * If the name of the function appears in the error or warning message, as
-#'   it is considered that the condition has been handled by the developer.
+#' If `options(CBTF.whitelist.by.name = TRUE)` is set, a result is also
+#' whitelisted if:
+#' * the name of the fuzzed function appears in the message. This rule is not
+#'   active by default as it may cause false negatives for short or generic
+#'   function names.
 #'
 #' In all whitelisted cases, the result is "OK", and the message that
 #' was received is stored in the `$msg` field (see the *Value* section).

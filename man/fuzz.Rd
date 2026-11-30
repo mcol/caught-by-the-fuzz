@@ -189,11 +189,12 @@ result is whitelisted only if \emph{all} warnings match any of the patterns.
 \item If a warning is thrown but \code{ignore_warnings = TRUE} is set.
 }
 
-If \code{options(CBTF.whitelist.function.names = TRUE)} is set, the following
-rule is also applied:
+If \code{options(CBTF.whitelist.by.name = TRUE)} is set, a result is also
+whitelisted if:
 \itemize{
-\item If the name of the function appears in the error or warning message, as
-it is considered that the condition has been handled by the developer.
+\item the name of the fuzzed function appears in the message. This rule is not
+active by default as it may cause false negatives for short or generic
+function names.
 }
 
 In all whitelisted cases, the result is "OK", and the message that

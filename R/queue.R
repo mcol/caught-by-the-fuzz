@@ -44,7 +44,7 @@ setup_queue <- function(funs, what, timeout,
       msg <- if (is.null(cond)) warnings else conditionMessage(cond)[1]
       res <- if ((label == "WARN" && ignore_warnings) ||
                  is.null(msg) ||
-                 option && all(grepl(name, msg, fixed = TRUE)) ||
+                 option.name && all(grepl(name, msg, fixed = TRUE)) ||
                  all(grepl(ignore_patterns, msg))) {
                "OK"
              } else {
@@ -80,7 +80,7 @@ setup_queue <- function(funs, what, timeout,
                 ignore_warnings = ignore_warnings,
                 check_fuzzable = check_fuzzable,
                 sandbox = sandbox,
-                option = isTRUE(getOption("CBTF.whitelist.function.names")),
+                option.name = isTRUE(getOption("CBTF.whitelist.by.name")),
                 fuzzer = fuzzer), envir = env)
 
   ## record each daemon's original working directory, then move to the sandbox
