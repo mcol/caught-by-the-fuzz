@@ -30,12 +30,12 @@
     Output
                 
                  FAIL WARN SKIP OK
-        Sys.date    0    0    2  0
+        Sys.Date    0    0    2  0
         median      0    1    0  1
       
       Unique messages:
          num  res   msg
-           2  SKIP  Object not found in the global namespace
+           2  SKIP  Doesn't accept arguments
            1  WARN  argument is not numeric or logical: returning NA
       
       [ FAIL 0 | WARN 1 | SKIP 2 | OK 1 ]
@@ -96,14 +96,14 @@
     Output
            list    OK  
          median    OK  
-       Sys.date  SKIP  Object not found in the global namespace
+       Sys.Date  SKIP  Doesn't accept arguments
     Message
       
       -- Test input [[2]]: 1:3, NA 
     Output
            list    OK  
          median  FAIL  missing value where TRUE/FALSE needed
-       Sys.date  SKIP  Object not found in the global namespace
+       Sys.Date  SKIP  Doesn't accept arguments
       
        [ FAIL 1 | WARN 0 | SKIP 2 | OK 3 ] 
 
@@ -116,12 +116,12 @@
       
       -- Test input [[1]]: NA, TRUE 
     Output
-       Sys.date  SKIP  Object not found in the global namespace
+       Sys.Date  SKIP  Doesn't accept arguments
     Message
       
       -- Test input [[2]]: 1:3, NA 
     Output
-       Sys.date  SKIP  Object not found in the global namespace
+       Sys.Date  SKIP  Doesn't accept arguments
       
        [ FAIL 1 | WARN 0 | SKIP 2 | OK 3 ] 
 
@@ -151,10 +151,10 @@
        FAIL  missing value where TRUE/FALSE needed | 1:3, NA
     Message
       
-      -- Function `Sys.date`: 
+      -- Function `Sys.Date`: 
     Output
-       SKIP  Object not found in the global namespace | NA, TRUE
-       SKIP  Object not found in the global namespace | 1:3, NA
+       SKIP  Doesn't accept arguments       | NA, TRUE
+       SKIP  Doesn't accept arguments       | 1:3, NA
       
        [ FAIL 1 | WARN 0 | SKIP 2 | OK 3 ] 
 

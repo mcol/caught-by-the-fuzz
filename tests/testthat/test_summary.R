@@ -23,7 +23,7 @@ test_that("summary", {
 
   ## summary of unique messages
   SW({
-  res <- fuzz(c("median", "Sys.date"), list(NA, letters))
+  res <- fuzz(c("median", "Sys.Date"), list(NA, letters))
   })
   expect_snapshot(summary(res))
 
@@ -56,7 +56,7 @@ test_that("print", {
   expect_snapshot(print(res, group = "function", show = "all"))
 
   ## with failures and skips
-  res <- fuzz(c("list", "median", "Sys.date"), list(NA), args = list(1:3, TRUE))
+  res <- fuzz(c("list", "median", "Sys.Date"), list(NA), args = list(1:3, TRUE))
 
   ## empty object
   expect_message(print(subset(res, "no_matching_pattern")),
