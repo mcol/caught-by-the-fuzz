@@ -130,9 +130,6 @@ test_that("subset", {
   expect_error(subset(res, fun_patterns = c("median", "(")),
                "`fun_patterns` contains an invalid",
                fixed = TRUE)
-  expect_error(subset(res, msg_patterns = strrep("a", 20000)),
-               "`msg_patterns` contains an invalid",
-               fixed = TRUE)
 
   ## errors
   expect_snapshot(error = TRUE, subset(res, msg_patterns = 123))

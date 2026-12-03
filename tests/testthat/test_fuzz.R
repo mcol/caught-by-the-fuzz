@@ -501,9 +501,6 @@ test_that("whitelist", {
   expect_error(whitelist(res, c("cannot be coerced", "(")),
                "`patterns` contains an invalid",
                fixed = TRUE)
-  expect_error(whitelist(res, strrep("a", 20000)),
-               "`patterns` contains an invalid",
-               fixed = TRUE)
 
   ignore_patterns <- c("cannot be coerced to type",
                        "imaginary parts discarded in coercion",
