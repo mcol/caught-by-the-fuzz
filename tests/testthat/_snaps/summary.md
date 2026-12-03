@@ -3,39 +3,11 @@
     Code
       summary(res)
     Message
-      Fuzzed 1 function on 2 inputs:
-    Output
-            
-             FAIL WARN SKIP OK
-        list    0    0    0  2
-      
-      [ FAIL 0 | WARN 0 | SKIP 0 | OK 2 ]
-
----
-
-    Code
-      summary(res, tabulate = FALSE)
-    Message
-      Fuzzed 1 function on 2 inputs:
-    Output
-      
-      [ FAIL 0 | WARN 0 | SKIP 0 | OK 2 ]
-
----
-
-    Code
-      summary(res)
-    Message
       Fuzzed 2 functions on 2 inputs:
     Output
-                
-                 FAIL WARN SKIP OK
-        Sys.Date    0    0    2  0
-        median      0    1    0  1
       
-      Unique messages:
+      Unique messages (use `show = "all"` to see the complete list):
          num  res   msg
-           2  SKIP  Doesn't accept arguments
            1  WARN  argument is not numeric or logical: returning NA
       
       [ FAIL 0 | WARN 1 | SKIP 2 | OK 1 ]
@@ -43,10 +15,59 @@
 ---
 
     Code
-      summary(res, tabulate = "abc")
+      summary(res, show = c("ok", "skip", "skip", "ok"))
+    Message
+      Fuzzed 2 functions on 2 inputs:
+    Output
+      
+      Unique messages (use `show = "all"` to see the complete list):
+         num  res   msg
+           2  SKIP  Doesn't accept arguments
+      
+      [ FAIL 0 | WARN 1 | SKIP 2 | OK 1 ]
+
+---
+
+    Code
+      summary(res, show = "all")
+    Message
+      Fuzzed 2 functions on 2 inputs:
+    Output
+      
+      Unique messages:
+         num  res   msg
+           1  WARN  argument is not numeric or logical: returning NA
+           2  SKIP  Doesn't accept arguments
+      
+      [ FAIL 0 | WARN 1 | SKIP 2 | OK 1 ]
+
+---
+
+    Code
+      summary(res, show = "none")
+    Message
+      Fuzzed 2 functions on 2 inputs:
+    Output
+      
+      [ FAIL 0 | WARN 1 | SKIP 2 | OK 1 ]
+
+---
+
+    Code
+      summary(res)
+    Message
+      Fuzzed 2 functions on 1 input:
+    Output
+      
+      [ FAIL 0 | WARN 0 | SKIP 1 | OK 1 ]
+
+---
+
+    Code
+      summary(res, show = list())
     Condition
       Error in `summary.cbtf()`:
-      ! `tabulate` should be of class <logical>
+      ! `show` should be of class <character>
 
 # print
 

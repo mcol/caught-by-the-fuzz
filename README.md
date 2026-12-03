@@ -203,20 +203,17 @@ print(res, group = "function", hide_what = TRUE)
     ##  [ FAIL 2 | WARN 0 | SKIP 0 | OK 0 ]
 
 The objects returned by `fuzz()` can also be inspected with `summary()`,
-which reports the tabulation of results and the unique messages
-generated during the fuzz run:
+which reports the unique messages generated during the fuzz run and
+invisibly returns a tabulation of the results:
 
 ``` r
 summary(res)
 ```
 
     ## Fuzzed 2 functions on 1 input:
-    ##                  
-    ##                   FAIL WARN SKIP OK
-    ##   guess_type         1    0    0  0
-    ##   parse_multipart    1    0    0  0
+
     ## 
-    ## Unique messages:
+    ## Unique messages (use `show = "all"` to see the complete list):
     ##    num  res   msg
     ##      1  FAIL  $ operator is invalid for atomic vectors
     ##      1  FAIL  a character vector argument expected

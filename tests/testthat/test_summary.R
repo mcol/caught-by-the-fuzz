@@ -2,43 +2,64 @@ test_that("summary", {
   testthat::skip_on_cran()
 
   SW({
-  res <- fuzz("list", list(NA, c(1, 2, 3)))
+  res <- fuzz(c("Sys.Date", "median", "sum"), list(NA, letters))
   sum <- summary(res)
-  expect_s3_class(sum,
-                  "data.frame")
-  expect_named(sum,
-               c("fun", "what", "res", "msg"))
-  expect_equal(sum$what,
-               c("NA", "c(1, 2, 3)"))
   })
-  expect_s3_class(attr(sum, "summary_table"),
+  expect_type(sum,
+              "list")
+  expect_named(sum,
+               c("messages", "summary_table"))
+  expect_s3_class(sum$messages,
+                  "data.frame")
+  expect_named(sum$messages,
+               c("num", "res", "msg"))
+  expect_s3_class(sum$summary_table,
                   "table")
+  expect_equal(dim(sum$summary_table),
+               c(3L, 4L))
+  expect_equal(as.vector(sum$summary_table["sum", ]),
+               c(1L, 0L, 0L, 1L))
 
-  expect_error(summary(res, tabulate = NA),
-               "`tabulate` should be of class <logical>")
-  expect_error(summary(res, tabulate = c(TRUE, FALSE)),
-               "`tabulate` should be a single <logical> value")
-  expect_snapshot(summary(res))
-  expect_snapshot(summary(res, tabulate = FALSE))
+  expect_equal(sum$messages$res,
+               c("FAIL", "WARN"))
+  expect_equal(sum$messages$num,
+               c(1, 1))
+  SW({
+  sum <- summary(res, show = "all")
+  })
+  expect_equal(sum$messages$res,
+               c("FAIL", "WARN", "SKIP"))
+  expect_equal(sum$messages$num,
+               c(1, 1, 2))
+  expect_equal(row.names(sum$messages),
+               as.character(1:3))
+  SW({
+  sum <- summary(res, show = "none")
+  })
+  expect_equal(nrow(sum$messages),
+               0)
+  out <- SW({
+  summary(res, show = c("fail", "warn", "skip", "ok", "bogus"))
+  })
+  expect_false(any(grepl("use `show = \"all\"`", out)))
 
   ## summary of unique messages
   SW({
   res <- fuzz(c("median", "Sys.Date"), list(NA, letters))
   })
   expect_snapshot(summary(res))
+  expect_snapshot(summary(res, show = c("ok", "skip", "skip", "ok")))
+  expect_snapshot(summary(res, show = "all"))
+  expect_snapshot(summary(res, show = "none"))
+
+  ## no failure and no warnings
+  SW({
+  res <- fuzz(c("median", "Sys.Date"), list(NA))
+  })
+  expect_snapshot(summary(res))
 
   ## errors
-  expect_snapshot(error = TRUE, summary(res, tabulate = "abc"))
-
-  ## issue 24
-  SW({
-  res <- fuzz(c("mean", "median"), list(NA, NULL, 123))
-  sum <- summary(res, tabulate = FALSE)[, c("fun", "what")]
-  })
-  expect_equal(sum$fun,
-               c("mean", "median", "mean", "median", "mean", "median"))
-  expect_equal(sum$what,
-               c("NA", "NA", "NULL", "NULL", "123", "123"))
+  expect_snapshot(error = TRUE, summary(res, show = list()))
 })
 
 test_that("print", {

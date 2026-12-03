@@ -129,8 +129,8 @@ print(res, group = "function", hide_what = TRUE)
 ```
 
 The objects returned by `fuzz()` can also be inspected with `summary()`, which
-reports the tabulation of results and the unique messages generated during the
-fuzz run:
+reports the unique messages generated during the fuzz run and invisibly returns
+a tabulation of the results:
 
 ```{r}
 summary(res)

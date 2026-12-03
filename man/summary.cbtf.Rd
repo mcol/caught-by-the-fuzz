@@ -4,30 +4,25 @@
 \alias{summary.cbtf}
 \title{Results summary from a fuzz run}
 \usage{
-\method{summary}{cbtf}(object, tabulate = TRUE, ...)
+\method{summary}{cbtf}(object, show = c("fail", "warn"), ...)
 }
 \arguments{
 \item{object}{An object of class \code{cbtf}.}
 
-\item{tabulate}{Whether a tabulation of results should be printed out
-(\code{TRUE} by default). The tabulation can always be retrieved from
-the \code{"summary_table"} attribute of the returned object also when
-\code{tabulate = FALSE}.}
+\item{show}{A character vector representing the subset of results to be
+printed, any of \code{"fail"}, \code{"warn"}, \code{"skip"}, \code{"ok"}, \code{"all"} and
+\code{"none"}.}
 
 \item{...}{Further arguments passed to or from other methods.
 These are currently ignored.}
 }
 \value{
-A data frame containing the following columns and attributes is returned
-invisibly:
-\item{fun}{The names of the function tested.}
-\item{what}{The inputs tested.}
-\item{res}{One of "OK", "FAIL", "WARN" or "SKIP" for each combination of
-function and input tested (see the \emph{Value} section in \link{fuzz}).}
-\item{msg}{The message received in case of error, warning or skip,
-or an empty string if no failure occurred.}
-\item{attr(*, "summary_table")}{The tabulation of results that was printed
-out.}
+A list with the following elements is returned invisibly:
+\item{messages}{A data frame of unique messages with their counts, restricted
+to the result statuses selected by \code{show}. It contains the columns
+\code{num} (the number of times the message was received), \code{res} (the result
+status) and \code{msg} (the message itself).}
+\item{summary_table}{A tabulation of the results by function and status.}
 }
 \description{
 Reports some summary statistics from the results of a run of \link{fuzz}.
@@ -40,6 +35,7 @@ The use of unicode icons in the output messages can be disabled by setting
 res <- fuzz(funs = c("list", "matrix", "mean"),
             what = test_inputs(c("numeric", "raw")))
 summary(res)
+summary(res, show = "all")
 
 }
 \seealso{

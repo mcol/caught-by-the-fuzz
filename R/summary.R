@@ -25,62 +25,67 @@
 #' `options(cli.unicode = FALSE)`.
 #'
 #' @param object An object of class `cbtf`.
-#' @param tabulate Whether a tabulation of results should be printed out
-#'        (`TRUE` by default). The tabulation can always be retrieved from
-#'        the `"summary_table"` attribute of the returned object also when
-#'        `tabulate = FALSE`.
+#' @param show A character vector representing the subset of results to be
+#'        printed, any of `"fail"`, `"warn"`, `"skip"`, `"ok"`, `"all"` and
+#'        `"none"`.
 #' @param ... Further arguments passed to or from other methods.
 #'        These are currently ignored.
 #'
 #' @return
-#' A data frame containing the following columns and attributes is returned
-#' invisibly:
-#' \item{fun}{The names of the function tested.}
-#' \item{what}{The inputs tested.}
-#' \item{res}{One of "OK", "FAIL", "WARN" or "SKIP" for each combination of
-#'       function and input tested (see the *Value* section in [fuzz]).}
-#' \item{msg}{The message received in case of error, warning or skip,
-#'       or an empty string if no failure occurred.}
-#' \item{attr(*, "summary_table")}{The tabulation of results that was printed
-#'       out.}
+#' A list with the following elements is returned invisibly:
+#' \item{messages}{A data frame of unique messages with their counts, restricted
+#'       to the result statuses selected by `show`. It contains the columns
+#'       `num` (the number of times the message was received), `res` (the result
+#'       status) and `msg` (the message itself).}
+#' \item{summary_table}{A tabulation of the results by function and status.}
 #'
 #' @examples
 #' res <- fuzz(funs = c("list", "matrix", "mean"),
 #'             what = test_inputs(c("numeric", "raw")))
 #' summary(res)
+#' summary(res, show = "all")
 #'
 #' @seealso [print.cbtf]
 #'
 #' @export
-summary.cbtf <- function(object, tabulate = TRUE, ...) {
-  validate_class(tabulate, "logical", scalar = TRUE)
+summary.cbtf <- function(object, show = c("fail", "warn"), ...) {
+  validate_class(show, "character")
+  show <- tolower(unique(show))
+  if ("none" %in% show)
+    show <- ""
+  else if ("all" %in% show)
+    show <- c("fail", "warn", "skip", "ok")
+
   df <- object$runs
   cli::cli_text("Fuzzed {length(object$funs)} function{?s} ",
                 "on {length(unique(df$idx))} input{?s}: ")
   tbl <- table(df$fun,
                factor(df$res, levels = c("FAIL", "WARN", "SKIP", "OK")))
-  if (tabulate)
-    print(tbl)
 
   ## summarize messages, if any
-  sub <- df[nzchar(df$msg), c("res", "msg")]
+  sub <- df[nzchar(df$msg) & tolower(df$res) %in% show, c("res", "msg")]
   if (nrow(sub) > 0) {
-    sub <- stats::aggregate(n ~ res + msg, transform(sub, n = 1), sum)
-    sub <- sub[order(-sub$n, sub$res), ]
+    sub <- stats::aggregate(num ~ res + msg, transform(sub, num = 1), sum)
+    sub$res <- factor(sub$res, levels = c("FAIL", "WARN", "SKIP", "OK"))
+    sub <- sub[order(sub$res, -sub$num), c("num", "res", "msg")]
+    sub$res <- as.character(sub$res)
+    rownames(sub) <- NULL
 
-    sub$msg <- strtrim(sub$msg, max(cli::console_width() - 15, 20, na.rm = TRUE))
+    msg <- strtrim(sub$msg, max(cli::console_width() - 15, 20, na.rm = TRUE))
     res.size <- nchar(tocolour("FAIL")) # include ANSI formatting, if present
-
-    cat("\nUnique messages:\n")
+    cat(sprintf("\nUnique messages%s:\n",
+                ifelse(all(c("fail", "warn", "skip", "ok") %in% show), "",
+                       " (use `show = \"all\"` to see the complete list)")))
     cat("   num  res   msg\n")
     cat(sprintf(" %5d  %-*s  %s",
-                sub$n, res.size, tocolour(sub$res), sub$msg),
+                sub$num, res.size, tocolour(sub$res), msg),
         sep = "\n")
+  } else {
+    sub <- data.frame(num = numeric(), res = character(), msg = character())
   }
 
   cat("\n", compute_summary_stats(object, verbose = FALSE), "\n", sep = "")
-  invisible(structure(df[, c("fun", "what", "res", "msg")],
-                      summary_table = tbl))
+  invisible(list(messages = sub, summary_table = tbl))
 }
 
 #' Print the results from a fuzz run

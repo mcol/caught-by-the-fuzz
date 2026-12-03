@@ -25,6 +25,9 @@
 - Add the `hide_what` argument to `print()` to remove the visual clutter from
   long argument lists when `group = "function"` is used (#29).
 - Report information about unique errors from `summary()` (#30).
+- Add argument `show` to `summary()` to replace argument `tabulate`; this
+  changes the return type, which is now a 2-element list containing the data
+  frame of summarised messages and the tabulation of results.
 
 ## Updates
 
@@ -38,8 +41,6 @@
   R Journal referee for reporting).
 - Fix crash occurring when using a non-integer timeout (#23).
 - Decrease the minimum accepted timeout from 1s to 0.5s.
-- Fix mismatched columns in the data frame returned by `summary()` caused by
-  vector recycling (#24).
 - Make `[[` return `NULL` instead of `FALSE` if the index is not valid.
 - Format errors using `cli::cli_abort()` and indicate when `NULL` is a valid
   argument.
