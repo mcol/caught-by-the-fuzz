@@ -103,7 +103,10 @@ setup_queue <- function(funs, what, timeout,
   process <- function() {
     on.exit({
       ## restore the original working directory and remove the sandbox
-      mirai::everywhere(setwd(old.dir))
+      ## after all daemons have moved out of the sandbox and back into old.dir
+      if ((mirai::info()[["connections"]] %||% 0) > 0)
+        mirai::everywhere(setwd(old.dir))[]
+
       unlink(sandbox, recursive = TRUE, force = TRUE)
     }, add = TRUE)
 
