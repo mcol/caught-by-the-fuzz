@@ -118,7 +118,9 @@ element: each element in the \code{args} list is modified in
 turn by each object in \code{what} and the resulting list of arguments is then
 passed to each function via \code{do.call()}. Thus, for example, if \code{args} has
 length 3 and \code{what} has length 2, in general a total of 6 input lists will
-be generated and tested.
+be generated and tested. However, if the same argument list is generated
+more than once, the duplicates are silently dropped, so the total number of
+tests may be smaller than that.
 
 If arguments are named, they will be passed with their names to the fuzzed
 functions. This allows to fuzz arguments out of order or arguments that are

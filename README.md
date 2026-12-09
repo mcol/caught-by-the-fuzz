@@ -261,8 +261,8 @@ whitelisted if:
   (e.g. from `stop()` or `cli::cli_abort()`); errors from nested calls
   are not whitelisted (unless the fuzzed function’s call is passed
   along). This rule is not active by default because, depending on how
-  the error is raised, it may not reliably distinguish input validation
-  from a genuine defect.
+  the error is raised, it may not reliably distinguish intentional input
+  validation from a genuine defect.
 
 If `options(CBTF.whitelist.by.name = TRUE)` is set, a result is also
 whitelisted if:
@@ -329,6 +329,9 @@ generated and tested:
 - `list(x = 11, y = "", 33)`
 - `list(x = 11, y = 22, NA)`
 - `list(x = 11, y = 22, "")`
+
+If the same argument list is generated more than once, the duplicates
+are silently dropped.
 
 ### Fixed arguments
 
