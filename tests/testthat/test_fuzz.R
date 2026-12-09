@@ -309,7 +309,12 @@ test_that("worker dying during a fuzz run", {
                rep(".local_fun.", 2))
   expect_true(mirai::daemons_set())
   expect_equal(mirai::info()[["connections"]], 0)
-  expect_snapshot(error = TRUE, fuzz("mean", list(NA)))
+
+  ## a subsequent run starts a fresh pool instead of failing
+  SW({
+  res <- fuzz("sum", list(NA))
+  })
+  expect_equal(res$runs$res, "OK")
 })
 
 test_that("using a .cbtf file", {

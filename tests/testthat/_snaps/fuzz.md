@@ -22,17 +22,6 @@
       Error in `fuzz()`:
       ! `timeout` should be at least 0.5
 
-# worker dying during a fuzz run
-
-    Code
-      fuzz("mean", list(NA))
-    Message
-      i Fuzzing 1 function with 1 input (using 0 daemons)
-      i Functions will be searched in the global namespace as `package` was not specified
-    Condition
-      Error in `fuzz()`:
-      ! No live daemons available to run the tests, restart them with `mirai::daemons()`
-
 # self fuzz
 
     Code

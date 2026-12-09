@@ -340,8 +340,8 @@ fuzz <- function(funs, what = test_inputs(), args = NULL,
   timeout <- min(timeout, 10000)
 
   ## start as many daemons as specified by the `daemons` argument, unless
-  ## there are daemons already running
-  mirai::daemons_set() || {
+  ## there are still live daemons
+  if (!mirai::daemons_set() || (mirai::info()[["connections"]] %||% 0) == 0) {
     on.exit(mirai::daemons(0L), add = TRUE)
     mirai::daemons(n = daemons)
   }
