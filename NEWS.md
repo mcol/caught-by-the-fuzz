@@ -1,4 +1,4 @@
-# Current development version
+# CBTF 0.8.0 (2026-12-09)
 
 ## New features
 
