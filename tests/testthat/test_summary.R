@@ -91,6 +91,8 @@ test_that("print", {
   expect_snapshot(print(res, show = "none"))
   expect_snapshot(print(res, group = "function", show = "all"))
   expect_snapshot(print(res, group = "function", hide_what = TRUE))
+  withr::with_options(list(cli.unicode = TRUE),
+                      expect_snapshot(print(res)))
   })
 
   ## errors

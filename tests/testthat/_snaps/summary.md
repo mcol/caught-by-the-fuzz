@@ -195,6 +195,19 @@
 ---
 
     Code
+      print(res)
+    Message
+      ✖  🚨   CAUGHT BY THE FUZZ!   🚨
+      
+      ── Test input [[2]]: 1:3, NA 
+    Output
+         median  FAIL  missing value where TRUE/FALSE needed
+      
+       [ FAIL 1 | WARN 0 | SKIP 2 | OK 3 ] 
+
+---
+
+    Code
       print(res, show = NA)
     Condition
       Error in `print.cbtf()`:

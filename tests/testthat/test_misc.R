@@ -67,6 +67,17 @@ test_that("validate_class", {
   expect_silent(validate_class("c1", "character", choices = c("c1", "c2")))
 })
 
+test_that("validate_regexp", {
+  testthat::skip_on_cran()
+
+  expect_error(validate_regexp(paste0(strrep("a", 100), "(")),
+               "invalid regular expression \"a* \u2026\": Missing ')'")
+
+  skip_unless_r("< 4.7.0")
+  expect_error(validate_regexp(strrep("a", 20000)),
+               "invalid regular expression \"a* \u2026\": Too long to be compiled")
+})
+
 test_that("fuzz_error", {
   testthat::skip_on_cran()
 
