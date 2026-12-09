@@ -35,19 +35,19 @@ applied.
 
 ## this reports a false positive result
 (res <- fuzz(funs = "matrix", what = test_inputs("scalar")))
-#> ℹ Fuzzing 1 function with 12 inputs (using 2 daemons)
+#> ℹ Fuzzing 1 function with 13 inputs (using 2 daemons)
 #> ℹ Functions will be searched in the global namespace as `package` was not specified
-#> ℹ 12 tests run  [10ms]
+#> ℹ 13 tests run  [7ms]
 #> ✖  🚨   CAUGHT BY THE FUZZ!   🚨
 #> 
-#> ── Test input [[12]]: NULL 
+#> ── Test input [[13]]: NULL 
 #>  matrix  FAIL  'data' must be of a vector type, was 'NULL'
 #> 
-#>  [ FAIL 1 | WARN 0 | SKIP 0 | OK 11 ] 
+#>  [ FAIL 1 | WARN 0 | SKIP 0 | OK 12 ] 
 
 ## with whitelisting, we can remove that
 whitelist(res, "must be of a vector type")
 #> ✔  🏃 You didn't get caught by the fuzz!
 #> 
-#>  [ FAIL 0 | WARN 0 | SKIP 0 | OK 12 ] 
+#>  [ FAIL 0 | WARN 0 | SKIP 0 | OK 13 ] 
 ```

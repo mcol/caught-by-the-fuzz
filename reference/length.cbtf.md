@@ -25,9 +25,9 @@ An integer corresponding to the number of tests performed in a run.
 ``` r
 res <- fuzz(funs = c("list", "matrix", "mean"),
             what = test_inputs(c("numeric", "raw")))
-#> ℹ Fuzzing 3 functions with 10 inputs (using 2 daemons)
+#> ℹ Fuzzing 3 functions with 12 inputs (using 2 daemons)
 #> ℹ Functions will be searched in the global namespace as `package` was not specified
-#> ℹ 30 tests run  [19ms]
+#> ℹ 36 tests run  [15ms]
 length(res)
-#> [1] 30
+#> [1] 36
 ```

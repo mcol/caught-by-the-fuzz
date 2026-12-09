@@ -7,7 +7,7 @@ Reports some summary statistics from the results of a run of
 
 ``` r
 # S3 method for class 'cbtf'
-summary(object, tabulate = TRUE, ...)
+summary(object, show = c("fail", "warn"), ...)
 ```
 
 ## Arguments
@@ -16,12 +16,10 @@ summary(object, tabulate = TRUE, ...)
 
   An object of class `cbtf`.
 
-- tabulate:
+- show:
 
-  Whether a tabulation of results should be printed out (`TRUE` by
-  default). The tabulation can always be retrieved from the
-  `"summary_table"` attribute of the returned object also when
-  `tabulate = FALSE`.
+  A character vector representing the subset of results to be printed,
+  any of `"fail"`, `"warn"`, `"skip"`, `"ok"`, `"all"` and `"none"`.
 
 - ...:
 
@@ -30,31 +28,18 @@ summary(object, tabulate = TRUE, ...)
 
 ## Value
 
-A data frame containing the following columns and attributes is returned
-invisibly:
+A list with the following elements is returned invisibly:
 
-- fun:
+- messages:
 
-  The names of the function tested.
+  A data frame of unique messages with their counts, restricted to the
+  result statuses selected by `show`. It contains the columns `num` (the
+  number of times the message was received), `res` (the result status)
+  and `msg` (the message itself).
 
-- what:
+- summary_table:
 
-  The inputs tested.
-
-- res:
-
-  One of "OK", "FAIL", "WARN" or "SKIP" for each combination of function
-  and input tested (see the *Value* section in
-  [fuzz](https://mcol.github.io/caught-by-the-fuzz/reference/fuzz.md)).
-
-- msg:
-
-  The message received in case of error, warning or skip, or an empty
-  string if no failure occurred.
-
-- attr(\*, "summary_table"):
-
-  The tabulation of results that was printed out.
+  A tabulation of the results by function and status.
 
 ## Details
 
@@ -70,16 +55,23 @@ setting `options(cli.unicode = FALSE)`.
 ``` r
 res <- fuzz(funs = c("list", "matrix", "mean"),
             what = test_inputs(c("numeric", "raw")))
-#> ℹ Fuzzing 3 functions with 10 inputs (using 2 daemons)
+#> ℹ Fuzzing 3 functions with 12 inputs (using 2 daemons)
 #> ℹ Functions will be searched in the global namespace as `package` was not specified
-#> ℹ 30 tests run  [22ms]
+#> ℹ 36 tests run  [15ms]
 summary(res)
-#> Fuzzed 3 functions on 10 inputs:
-#>         
-#>          FAIL WARN SKIP OK
-#>   list      0    0    0 10
-#>   matrix    0    0    0 10
-#>   mean      0    4    0  6
+#> Fuzzed 3 functions on 12 inputs:
 #> 
-#> [ FAIL 0 | WARN 4 | SKIP 0 | OK 26 ]
+#> Unique messages (use `show = "all"` to see the complete list):
+#>    num  res   msg
+#>      4  WARN  argument is not numeric or logical: returning NA
+#> 
+#> [ FAIL 0 | WARN 4 | SKIP 0 | OK 32 ]
+summary(res, show = "all")
+#> Fuzzed 3 functions on 12 inputs:
+#> 
+#> Unique messages:
+#>    num  res   msg
+#>      4  WARN  argument is not numeric or logical: returning NA
+#> 
+#> [ FAIL 0 | WARN 4 | SKIP 0 | OK 32 ]
 ```

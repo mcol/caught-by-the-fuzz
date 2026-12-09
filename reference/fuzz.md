@@ -45,9 +45,10 @@ fuzz(
   A list of arguments to pass to the functions being fuzzed. Each
   element in the list is in turn replaced by each object in `what`, then
   each modified argument list is used to fuzz the functions in `funs`.
-  Argument names are preserved and used as named arguments in the fuzzed
-  functions. If `NULL` (default), only the first argument of each
-  function is fuzzed.
+  If arguments are named, they will be passed with their names to the
+  fuzzed functions. Any argument name may be prefixed by `..` to fix its
+  value to the one provided by the user. If `args = NULL` (default),
+  only the first argument of each function is fuzzed.
 
 - package:
 
@@ -64,8 +65,8 @@ fuzz(
 
 - ignore_patterns:
 
-  One or more strings containing regular expressions to match the errors
-  to ignore. The strings "unused argument" and "is missing, with no
+  One or more regular expressions to match against error and warning
+  messages. The strings "unused argument" and "is missing, with no
   default" are always ignored.
 
 - ignore_warnings:
@@ -82,7 +83,7 @@ fuzz(
 - timeout:
 
   Number of seconds (2 by default) after which the function being fuzzed
-  is interrupted with result status set to "OK".
+  is interrupted with result status set to "SKIP".
 
 ## Value
 
@@ -91,14 +92,14 @@ the functions tested. This contains the following fields:
 
 - runs:
 
-  a list of data frames, each containing the results of fuzzing all the
-  functions in `funs` with one of the inputs in `what`. The data frame
-  contains the following columns and attributes:  
+  a data frame containing the following columns:  
+  - `idx`: The index of the input tested.  
   - `res`: The result of the fuzz test, see below for the possible
   values.  
   - `msg`: The error or warning message returned by the function, if
   any.  
-  - `attr(*, "what")`: The character representation of the input tested.
+  - `fun`: The name of the function tested.  
+  - `what`: The character representation of the input tested.  
 
 - funs:
 
@@ -116,24 +117,26 @@ the functions tested. This contains the following fields:
 
 - ignore_patterns:
 
-  The value of the `ignore_patterns` argument.
+  The value of the `ignore_patterns` argument, including the patterns
+  found in the `.cbtf` file, if present.
 
 - ignore_warnings:
 
   The value of the `ignore_warnings` argument.
 
-The `res` column in each of the data frames in the `$runs` field can
-contain the following values:
+The `res` column in the `$runs` data frame can contain the following
+values:
 
 - **OK**: either no error or warning was produced (in which case, the
   `msg` entry is left blank), or it was whitelisted (in which case, the
-  message received is stored in `msg`), or it was timed out (in which
-  case, `msg` records that a timeout was applied).
+  message received is stored in `msg`).
 
-- **SKIP**: no test was run, either because the given name cannot be
-  found, or it doesn't correspond to a function, or the function accepts
-  no arguments, or more arguments were provided than the function
-  accepts; the exact reason is given in `msg`.
+- **SKIP**: no test was run to completion, either because the given name
+  cannot be found, or it doesn't correspond to a function, or the
+  function accepts no arguments, or more arguments were provided than
+  the function accepts, or the function execution timed out, or the test
+  could not be completed because the worker process died or was
+  otherwise interrupted; the exact reason is given in `msg`.
 
 - **WARN**: a warning was thrown for which no whitelisting occurred and
   `ignore_warnings = FALSE`; its message is stored in `msg`.
@@ -146,38 +149,64 @@ contain the following values:
 ### Multiple arguments
 
 A list of arguments to be passed to the functions being fuzzed can be
-provided via the `args` argument. Each element in that list is modified
-in turn by each object in `what` and the resulting list of arguments is
-then passed to each function via
-[`do.call()`](https://rdrr.io/r/base/do.call.html). If more arguments
-are given than the number of formal arguments accepted by a function,
-that function will produce a "SKIP" result.
+provided via the `args` argument. If this is left at its default of
+`NULL`, only the first argument of each function is fuzzed.
+
+Internally, `args` is expanded into multiple lists, each differing by
+one element: each element in the `args` list is modified in turn by each
+object in `what` and the resulting list of arguments is then passed to
+each function via [`do.call()`](https://rdrr.io/r/base/do.call.html).
+Thus, for example, if `args` has length 3 and `what` has length 2, in
+general a total of 6 input lists will be generated and tested. However,
+if the same argument list is generated more than once, the duplicates
+are silently dropped, so the total number of tests may be smaller than
+that.
 
 If arguments are named, they will be passed with their names to the
-fuzzed functions. If a function doesn't have a formal argument of that
-name and doesn't accept `...`, then the standard R behaviour is to
-return an "unused argument" error. This is whitelisted by default in
-`fuzz()`, and the corresponding result status is set to "OK".
+fuzzed functions. This allows to fuzz arguments out of order or
+arguments that are passed via `...`. If a function doesn't have a formal
+argument of that name and doesn't accept `...`, then the standard R
+behaviour is to return an "unused argument" error. This is whitelisted
+by default in `fuzz()`, and the corresponding result status is set to
+"OK".
 
-It is possible to define arguments that should remain unchanged while
+If more arguments are given than the number of formal arguments accepted
+by a function, that function will produce a "SKIP" result.
+
+### Fixed arguments
+
+It is possible to define arguments that should remain unchanged during
 fuzzing by prefixing their names with `..`. These arguments will use the
 values assigned in `args` without modification. For example, to ensure
 that the argument `na.rm` is always set to `TRUE`, it should be
-specified as `..na.rm = TRUE` in `args`. If all elements in `args` are
-fixed, `what` is ignored and all functions in `funs` will be called with
-the provided `args` list.
+specified as `..na.rm = TRUE` in `args`.
+
+If all elements in `args` are fixed, `what` is ignored and all functions
+in `funs` will be called with the provided `args` list. A similar
+behaviour can be obtained by specifying no fixed arguments in `args`
+while setting `what = NULL`.
 
 ### Parallel execution
 
 The implementation uses `mirai` as a backend to execute tasks
-asynchronously in parallel worker processes. The function can start a
-pool of persistent background processes (daemons) of size given by the
-`daemons` argument (note that starting more daemons than available cores
-yields no benefit). Alternatively, the function can also make use of
-already active daemons started with the
-[mirai::daemons](https://mirai.r-lib.org/reference/daemons.html)
-function: this allows to control in greater detail the number of
-processes to use, which can also be remote.
+asynchronously in parallel worker processes. There are two main
+approaches to control parallel execution:
+
+1.  Setting the `daemons` argument to an integer value (2 by default):
+    this will start as many daemons as specified (and shut them down
+    automatically at the end of the fuzz run). Note that there is no
+    benefit in starting more daemons than the number of available cores.
+
+2.  Manually setting up the daemons before the start of the function:
+    this can be accomplished via
+    [mirai::daemons](https://mirai.r-lib.org/reference/daemons.html),
+    which allows to specify remote daemons as well as local ones. This
+    also avoids the cost of starting and closing daemons if `fuzz()`
+    were to be called multiple times. It remains responsibility of the
+    user to close the daemons when no longer in use. When active daemons
+    are found, the `daemons` argument will be ignored. Refer to the
+    original `mirai` documentation for a complete description of its
+    arguments and behaviour.
 
 Note that by default, the daemons load the package being fuzzed as
 installed when they start. This means that after any corrections are
@@ -191,31 +220,76 @@ be tested.
 ### Whitelisting
 
 In order to reduce the number of false positive results produced, this
-function applies the following set of rules, to establish if an error or
-warning condition should be ignored (whitelisting):
+function applies the following set of rules to establish if an error or
+warning should be suppressed (whitelisting). By default, a result is
+whitelisted if:
 
-- If the name of the function appears in the error or warning message,
-  as it is considered that the condition has been handled by the
-  developer.
+- the message contains the text *"unused argument"* (an unknown argument
+  was passed to a function that does not accept `...`) or *"is missing,
+  with no default"* (a required argument was left without a value).
 
-- If the error or warning message contains the text "is missing, with no
-  default", which is produced when a missing argument is used without a
-  value being assigned to it.
-
-- If the error or warning message contains any of the patterns specified
-  in `ignore_patterns`. In case of multiple warnings being captured, the
+- the message matches any of the regular expressions in
+  `ignore_patterns`. In case of multiple warnings being captured, the
   result is whitelisted only if *all* warnings match any of the
   patterns.
 
-- If a warning is thrown but `ignore_warnings = TRUE` is set.
+- a warning is thrown and `ignore_warnings = TRUE` is set.
 
-In all whitelisted cases, the result is "OK", and the message that was
-received is stored in the `$msg` field (see the *Value* section).
+If `options(CBTF.whitelist.by.call = TRUE)` is set, a result is also
+whitelisted if:
+
+- the error is raised directly in the body of the fuzzed function (e.g.
+  from [`stop()`](https://rdrr.io/r/base/stop.html) or
+  [`cli::cli_abort()`](https://cli.r-lib.org/reference/cli_abort.html));
+  errors from nested calls are not whitelisted (unless the fuzzed
+  function's call is passed along). This rule is not active by default
+  because, depending on how the error is raised, it may not reliably
+  distinguish input validation from a genuine defect.
+
+If `options(CBTF.whitelist.by.name = TRUE)` is set, a result is also
+whitelisted if:
+
+- the name of the fuzzed function appears in the message. This rule is
+  not active by default as it may cause false negatives for short or
+  generic function names.
+
+Whitelisted results are labelled "OK", but the original message is
+retained in the `$msg` field (see the *Value* section), so it can still
+be inspected.
+
+Patterns can also be supplied through a `.cbtf` file in the current
+working directory. Each non-empty line is treated as a regular
+expression and appended to `ignore_patterns`; lines starting with `#`
+are ignored. This is useful for sharing whitelist patterns across a
+project, or for applying known false positives without passing them to
+every `fuzz()` call.
 
 *Note:* Whitelisting can also be applied post-hoc on the results of a
 fuzz run using the
 [whitelist](https://mcol.github.io/caught-by-the-fuzz/reference/whitelist.md)
 function.
+
+### Timeouts
+
+Long-running functions can slow down the progress of `fuzz()`, so by
+default if a function does not produce an error within 2 seconds, it
+will be stopped.
+
+A timed out function returns a `"SKIP"` result, with the corresponding
+`$msg` field recording that a timeout was applied. All skipped tests
+(either timed out or not executed for other reasons) can be shown using
+`print(res, show = "skip")`.
+
+However, the default timeout may be too short (or perhaps too long) in
+some applications. If desired, the maximum running time of a job (in
+seconds) can be controlled via the `timeout` argument of `fuzz()`.
+
+### Sandboxing
+
+Running the fuzzer can have the same side effects as the functions being
+called (writing files, opening plot devices, making network calls, and
+so on). To prevent those side effects from polluting the current working
+directory, tests are run within a temporary directory.
 
 ## See also
 
@@ -234,96 +308,146 @@ mirai::daemons(2L)
 ## this should produce no errors
 res <- fuzz(funs = c("list", "matrix", "mean"),
             what = test_inputs(c("numeric", "raw")))
-#> ℹ Fuzzing 3 functions with 10 inputs (using 2 daemons)
+#> ℹ Fuzzing 3 functions with 12 inputs (using 2 daemons)
 #> ℹ Functions will be searched in the global namespace as `package` was not specified
-#> ℹ 30 tests run  [20ms]
+#> ℹ 36 tests run  [15ms]
 summary(res)
-#> Fuzzed 3 functions on 10 inputs:
-#>         
-#>          FAIL WARN SKIP OK
-#>   list      0    0    0 10
-#>   matrix    0    0    0 10
-#>   mean      0    4    0  6
+#> Fuzzed 3 functions on 12 inputs:
 #> 
-#> [ FAIL 0 | WARN 4 | SKIP 0 | OK 26 ]
+#> Unique messages (use `show = "all"` to see the complete list):
+#>    num  res   msg
+#>      4  WARN  argument is not numeric or logical: returning NA
+#> 
+#> [ FAIL 0 | WARN 4 | SKIP 0 | OK 32 ]
 
 ## display all results even for successful tests
 print(res, show = "all")
 #> ✖  🚨   CAUGHT BY THE FUZZ!   🚨
 #> 
-#> ── Test input [[1]]: c(1.309605, 0.585381, -0.461072) 
+#> ── Test input [[1]]: c(94.3, 1038345.2, 18.2345) 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean    OK  
 #> 
-#> ── Test input [[2]]: c(-1, 0, NaN, 10000) 
+#> ── Test input [[2]]: c(1.309605, 0.585381, -0.461072) 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean    OK  
 #> 
-#> ── Test input [[3]]: c(Inf, -0.5, 1234) 
+#> ── Test input [[3]]: c(0.9876, 0.5432, 0.2345, 0.3456) 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean    OK  
 #> 
-#> ── Test input [[4]]: c(0, 0) 
+#> ── Test input [[4]]: c(-1, 0, NaN, 10000) 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean    OK  
 #> 
-#> ── Test input [[5]]: c(0, NA) 
+#> ── Test input [[5]]: c(Inf, -0.5, 1234) 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean    OK  
 #> 
-#> ── Test input [[6]]: numeric() 
+#> ── Test input [[6]]: c(0, 0) 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean    OK  
 #> 
-#> ── Test input [[7]]: charToRaw("0") 
+#> ── Test input [[7]]: c(0, NA) 
+#>    list    OK  
+#>  matrix    OK  
+#>    mean    OK  
+#> 
+#> ── Test input [[8]]: numeric() 
+#>    list    OK  
+#>  matrix    OK  
+#>    mean    OK  
+#> 
+#> ── Test input [[9]]: charToRaw("0") 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean  WARN  argument is not numeric or logical: returning NA
 #> 
-#> ── Test input [[8]]: charToRaw(NA_character_) 
+#> ── Test input [[10]]: charToRaw(NA_character_) 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean  WARN  argument is not numeric or logical: returning NA
 #> 
-#> ── Test input [[9]]: charToRaw("abc") 
+#> ── Test input [[11]]: charToRaw("abc") 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean  WARN  argument is not numeric or logical: returning NA
 #> 
-#> ── Test input [[10]]: raw() 
+#> ── Test input [[12]]: raw() 
 #>    list    OK  
 #>  matrix    OK  
 #>    mean  WARN  argument is not numeric or logical: returning NA
 #> 
-#>  [ FAIL 0 | WARN 4 | SKIP 0 | OK 26 ] 
+#>  [ FAIL 0 | WARN 4 | SKIP 0 | OK 32 ] 
 
 ## this will catch an error (false positive)
-fuzz(funs = "matrix",  what = test_inputs("scalar"))
-#> ℹ Fuzzing 1 function with 12 inputs (using 2 daemons)
+fuzz(funs = "matrix", what = test_inputs("scalar"))
+#> ℹ Fuzzing 1 function with 13 inputs (using 2 daemons)
 #> ℹ Functions will be searched in the global namespace as `package` was not specified
-#> ℹ 12 tests run  [10ms]
+#> ℹ 13 tests run  [5ms]
 #> ✖  🚨   CAUGHT BY THE FUZZ!   🚨
 #> 
-#> ── Test input [[12]]: NULL 
+#> ── Test input [[13]]: NULL 
 #>  matrix  FAIL  'data' must be of a vector type, was 'NULL'
 #> 
-#>  [ FAIL 1 | WARN 0 | SKIP 0 | OK 11 ] 
+#>  [ FAIL 1 | WARN 0 | SKIP 0 | OK 12 ] 
 
 ## apply a whitelist pattern to remove the false positive
-fuzz(funs = "matrix",  what = test_inputs("scalar"),
+fuzz(funs = "matrix", what = test_inputs("scalar"),
      ignore_patterns = "'data' must be of a vector type")
-#> ℹ Fuzzing 1 function with 12 inputs (using 2 daemons)
+#> ℹ Fuzzing 1 function with 13 inputs (using 2 daemons)
 #> ℹ Functions will be searched in the global namespace as `package` was not specified
-#> ℹ 12 tests run  [7ms]
+#> ℹ 13 tests run  [4ms]
 #> ✔  🏃 You didn't get caught by the fuzz!
 #> 
-#>  [ FAIL 0 | WARN 0 | SKIP 0 | OK 12 ] 
+#>  [ FAIL 0 | WARN 0 | SKIP 0 | OK 13 ] 
+
+## specify multiple arguments to fuzz
+fuzz("matrix", what = list(NA, NULL),
+     args = list(data = 1:4, nrow = 2, dimnames = NULL))
+#> ℹ Fuzzing 1 function with 6 inputs (using 2 daemons)
+#> ℹ Functions will be searched in the global namespace as `package` was not specified
+#> ℹ 6 tests run  [2ms]
+#> ✖  🚨   CAUGHT BY THE FUZZ!   🚨
+#> 
+#> ── Test input [[2]]: data = NULL, nrow = 2, dimnames = NULL 
+#>  matrix  FAIL  'data' must be of a vector type, was 'NULL'
+#> 
+#> ── Test input [[3]]: data = 1:4, nrow = NA, dimnames = NULL 
+#>  matrix  FAIL  invalid 'nrow' value (too large or NA)
+#> 
+#> ── Test input [[4]]: data = 1:4, nrow = NULL, dimnames = NULL 
+#>  matrix  FAIL  non-numeric matrix extent
+#> 
+#> ── Test input [[5]]: data = 1:4, nrow = 2, dimnames = NA 
+#>  matrix  FAIL  'dimnames' must be a list
+#> 
+#>  [ FAIL 4 | WARN 0 | SKIP 0 | OK 2 ] 
+
+## keep the `data` argument fixed
+fuzz("matrix", what = list(NA, NULL),
+     args = list(..data = 1:4, nrow = 2, dimnames = NULL))
+#> ℹ Fuzzing 1 function with 4 inputs (using 2 daemons)
+#> ℹ Functions will be searched in the global namespace as `package` was not specified
+#> ℹ 4 tests run  [1ms]
+#> ✖  🚨   CAUGHT BY THE FUZZ!   🚨
+#> 
+#> ── Test input [[1]]: data = 1:4, nrow = NA, dimnames = NULL 
+#>  matrix  FAIL  invalid 'nrow' value (too large or NA)
+#> 
+#> ── Test input [[2]]: data = 1:4, nrow = NULL, dimnames = NULL 
+#>  matrix  FAIL  non-numeric matrix extent
+#> 
+#> ── Test input [[3]]: data = 1:4, nrow = 2, dimnames = NA 
+#>  matrix  FAIL  'dimnames' must be a list
+#> 
+#>  [ FAIL 3 | WARN 0 | SKIP 0 | OK 1 ] 
 
 ## close the background processes
 mirai::daemons(0L)

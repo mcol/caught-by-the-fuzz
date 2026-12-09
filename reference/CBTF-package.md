@@ -19,7 +19,9 @@ messages. The objects returned by
 be inspected with
 [summary.cbtf](https://mcol.github.io/caught-by-the-fuzz/reference/summary.cbtf.md)
 and
-[print.cbtf](https://mcol.github.io/caught-by-the-fuzz/reference/print.cbtf.md).
+[print.cbtf](https://mcol.github.io/caught-by-the-fuzz/reference/print.cbtf.md),
+and filtered with
+[subset.cbtf](https://mcol.github.io/caught-by-the-fuzz/reference/subset.cbtf.md).
 
 Whitelisting can also be done after a fuzz run has been completed via
 the

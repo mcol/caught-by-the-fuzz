@@ -1,7 +1,7 @@
 # Extract the results for a specific test input
 
 This extracts the raw results for a single test input by its position,
-returning the corresponding data frame from the `$runs` list.
+returning the corresponding rows from the `$runs` data frame.
 
 ## Usage
 
@@ -22,8 +22,7 @@ x[[i]]
 
 ## Value
 
-If the index is valid, a data frame containing the following columns and
-attributes:
+If the index is valid, a data frame containing the following columns:
 
 - res:
 
@@ -36,23 +35,27 @@ attributes:
   The message received in case of error, warning or skip, or an empty
   string if no failure occurred.
 
-- attr(\*, "what"):
+- fun:
+
+  The name of the tested function.
+
+- "what":
 
   The character representation of the input tested.
 
-Otherwise, `FALSE`.
+For an invalid index, it returns `NULL`.
 
 ## Examples
 
 ``` r
 res <- fuzz(funs = c("list", "matrix", "mean"),
             what = test_inputs(c("numeric", "raw")))
-#> ℹ Fuzzing 3 functions with 10 inputs (using 2 daemons)
+#> ℹ Fuzzing 3 functions with 12 inputs (using 2 daemons)
 #> ℹ Functions will be searched in the global namespace as `package` was not specified
-#> ℹ 30 tests run  [20ms]
+#> ℹ 36 tests run  [20ms]
 res[[6]]
-#>   res msg
-#> 1  OK    
-#> 2  OK    
-#> 3  OK    
+#>   res msg    fun    what
+#> 1  OK       list c(0, 0)
+#> 2  OK     matrix c(0, 0)
+#> 3  OK       mean c(0, 0)
 ```
