@@ -1,5 +1,7 @@
 ## remove local binding generated further down with `assign()`
-withr::defer(rm(".local_fun.", envir = .GlobalEnv))
+withr::defer(rm(list = intersect(c(".local_fun.", ".local_s4_fun."),
+                                 ls(envir = .GlobalEnv, all.names = TRUE)),
+                envir = .GlobalEnv))
 
 test_that("input validation", {
   testthat::skip_on_cran()
@@ -112,6 +114,17 @@ test_that("check object returned", {
   })
   expect_fuzz_result(res,
                      "WARN", "argument is not numeric or logical: returning NA")
+
+  ## no matching S4 method signature
+  methods::setGeneric(".local_s4_fun.", function(x) standardGeneric(".local_s4_fun."))
+  methods::setMethod(".local_s4_fun.", signature(x = "numeric"), function(x) x * 2)
+  assign(".local_s4_fun.", get(".local_s4_fun."), envir = .GlobalEnv)
+  SW({
+  res <- fuzz(".local_s4_fun.", what = list("string"))
+  })
+  expect_equal(res$runs$res, "OK")
+  expect_match(res$runs$msg,
+               "unable to find an inherited method for function", fixed = TRUE)
 
   ## newline in warnings
   assign(".local_fun.", envir = .GlobalEnv,

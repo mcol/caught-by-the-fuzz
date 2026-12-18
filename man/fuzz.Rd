@@ -47,7 +47,8 @@ if \code{what} is \code{list(x = x)}, the function will operate as if it
 were \code{list(x = x, "list(x)" = list(x))}, for any input object \code{x}.}
 
 \item{ignore_patterns}{One or more regular expressions to match against
-error and warning messages. The strings "unused argument" and
+error and warning messages. The strings "unused argument",
+"unable to find an inherited method for function" and
 "is missing, with no default" are always ignored.}
 
 \item{ignore_warnings}{Whether warnings should be ignored (\code{FALSE} by
@@ -184,8 +185,10 @@ warning should be suppressed (whitelisting). By default, a result is
 whitelisted if:
 \itemize{
 \item the message contains the text \emph{"unused argument"} (an unknown argument
-was passed to a function that does not accept \code{...}) or \emph{"is missing,
-with no default"} (a required argument was left without a value).
+was passed to a function that does not accept \code{...}), \emph{"unable to find
+an inherited method for function"} (no matching S4 method signature was
+found) or \emph{"is missing, with no default"} (a required argument was left
+without a value).
 \item the message matches any of the regular expressions in \code{ignore_patterns}.
 In case of multiple warnings being captured, the result is whitelisted
 only if \emph{all} warnings match any of the patterns.

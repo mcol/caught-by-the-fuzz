@@ -246,8 +246,10 @@ warning should be suppressed (whitelisting). By default, a result is
 whitelisted if:
 
 - the message contains the text *“unused argument”* (an unknown argument
-  was passed to a function that does not accept `...`) or *“is missing,
-  with no default”* (a required argument was left without a value).
+  was passed to a function that does not accept `...`), *“unable to find
+  an inherited method for function”* (no matching S4 method signature
+  was found) or *“is missing, with no default”* (a required argument was
+  left without a value).
 - the message matches any of the regular expressions in
   `ignore_patterns`. In case of multiple warnings being captured, the
   result is whitelisted only if *all* warnings match any of the

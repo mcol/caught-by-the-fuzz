@@ -147,8 +147,10 @@ get_exported_functions <- function(package, ignore_names = "",
 #' whitelisted if:
 #'
 #' * the message contains the text _"unused argument"_ (an unknown argument
-#'   was passed to a function that does not accept `...`) or _"is missing,
-#'   with no default"_ (a required argument was left without a value).
+#'   was passed to a function that does not accept `...`), _"unable to find
+#'   an inherited method for function"_ (no matching S4 method signature was
+#'   found) or _"is missing, with no default"_ (a required argument was left
+#'   without a value).
 #' * the message matches any of the regular expressions in `ignore_patterns`.
 #'   In case of multiple warnings being captured, the result is whitelisted
 #'   only if *all* warnings match any of the patterns.
@@ -227,7 +229,8 @@ get_exported_functions <- function(package, ignore_names = "",
 #'        if `what` is `list(x = x)`, the function will operate as if it
 #'        were `list(x = x, "list(x)" = list(x))`, for any input object `x`.
 #' @param ignore_patterns One or more regular expressions to match against
-#'        error and warning messages. The strings "unused argument" and
+#'        error and warning messages. The strings "unused argument",
+#'        "unable to find an inherited method for function" and
 #'        "is missing, with no default" are always ignored.
 #' @param ignore_warnings Whether warnings should be ignored (`FALSE` by
 #'        default).
@@ -374,6 +377,7 @@ fuzz <- function(funs, what = test_inputs(), args = NULL,
   ## join all regular expression patterns
   joined_patterns <- paste0(c(ignore_patterns,
                               "unused argument",
+                              "unable to find an inherited method for function",
                               "is missing, with no default"),
                             collapse = "|")
   joined_patterns <- gsub("^\\|", "", joined_patterns) # remove extra |

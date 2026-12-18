@@ -2,10 +2,12 @@
 
 ## New features
 
+- Add the string "unable to find an inherited method for function" to the
+  default set of whitelist patterns (#34).
 
 ## Updates
 
-* Avoid reporting duplicated warning messages (#33).
+- Avoid reporting duplicated warning messages (#33).
 
 # CBTF 0.8.0 (2026-12-09)
 
