@@ -5,6 +5,7 @@
 
 ## Updates
 
+* Avoid reporting duplicated warning messages (#33).
 
 # CBTF 0.8.0 (2026-12-09)
 

@@ -150,6 +150,19 @@ test_that("check object returned", {
   expect_fuzz_result(res,
                      "OK", "first warning | second warning")
 
+  ## duplicated warnings
+  assign(".local_fun.", envir = .GlobalEnv,
+         function(arg) {
+           warning("warning message")
+           warning("warning message")
+           arg
+         })
+  SW({
+  res <- fuzz(".local_fun.", list(1))
+  })
+  expect_fuzz_result(res,
+                     "WARN", "warning message")
+
   ## ignore warnings
   SW({
   res <- fuzz("ls", list(NA), ignore_warnings = TRUE)

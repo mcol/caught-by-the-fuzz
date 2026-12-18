@@ -49,7 +49,7 @@ setup_queue <- function(funs, what, timeout,
     }
 
     whitelist_and_label <- function(label, cond = NULL) {
-      msg <- if (is.null(cond)) warnings else conditionMessage(cond)[1]
+      msg <- if (is.null(cond)) unique(warnings) else conditionMessage(cond)[1]
       res <- if ((label == "WARN" && ignore_warnings) ||
                  is.null(msg) ||
                  option.call && raised_by_fun(cond) ||
